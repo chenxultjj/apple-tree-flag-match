@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>苹果树国旗配对 - 桌面端益智网页小游戏</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sky-top: #cbeeff;
+      --sky-bottom: #eef9e6;
+      --wood-dark: #5c3419;
+      --wood-mid: #8b5229;
+      --wood-light: #b97745;
+      --apple-red: #ef4444;
+      --apple-gold: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, var(--sky-top) 0%, #e4f5ff 55%, var(--sky-bottom) 100%);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      color: #1e293b;
+    }
+
+    .game-title-font {
+      font-family: 'ZCOOL KuaiLe', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+
+    /* 浮动云朵动画 */
+    @keyframes floatCloud {
+      0% { transform: translateX(-15vw); }
+      100% { transform: translateX(115vw); }
+    }
+    .cloud-drift-1 { animation: floatCloud 48s linear infinite; }
+    .cloud-drift-2 { animation: floatCloud 65s linear infinite; animation-delay: -22s; }
+    .cloud-drift-3 { animation: floatCloud 55s linear infinite; animation-delay: -38s; }
+
+    /* 苹果呼吸与微晃动画 */
+    @keyframes applePulse {
+      0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 4px 10px rgba(245, 158, 11, 0.7)); }
+      50% { transform: scale(1.13) rotate(-3deg); filter: drop-shadow(0 6px 16px rgba(239, 68, 68, 0.9)); }
+    }
+    .apple-current {
+      animation: applePulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .bob-anim {
+      animation: gentleBob 2.6s ease-in-out infinite;
+    }
+
+    /* 错误摇晃动画 */
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-3deg); }
+      40% { transform: translateX(8px) rotate(3deg); }
+      60% { transform: translateX(-6px) rotate(-2deg); }
+      80% { transform: translateX(6px) rotate(2deg); }
+    }
+    .shake-error {
+      animation: shakeError 0.42s ease-in-out;
+      border-color: #ef4444 !important;
+      background-color: #fef2f2 !important;
+    }
+
+    /* 插旗进入罐子的下落动画 */
+    @keyframes poleInsert {
+      0% { transform: translateY(-28px) scale(1.08); opacity: 0.4; }
+      70% { transform: translateY(3px) scale(0.98); opacity: 1; }
+      100% { transform: translateY(0px) scale(1); opacity: 1; }
+    }
+    .pole-inserted-anim {
+      animation: poleInsert 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 3D 质感游戏按钮 */
+    .btn-game {
+      transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2), 0 6px 14px rgba(0, 0, 0, 0.12);
+    }
+    .btn-game:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2), 0 10px 18px rgba(0, 0, 0, 0.16);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+    }
+    .btn-game:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      box-shadow: none;
+      filter: grayscale(0.6);
+    }
+
+    /* 罐子玻璃高光质感 */
+    .jar-glass {
+      background: linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.75) 55%, rgba(186,230,253,0.85) 100%);
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.9), inset 0 -6px 12px rgba(14, 165, 233, 0.16), 0 4px 10px rgba(15, 23, 42, 0.08);
+    }
+    .jar-glass.drag-over {
+      border-color: #f59e0b;
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      transform: scale(1.04);
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.3), 0 8px 18px rgba(245, 158, 11, 0.25);
+    }
+    .jar-glass.matched {
+      background: linear-gradient(135deg, rgba(236, 253, 245, 0.95) 0%, rgba(167, 243, 208, 0.78) 100%);
+      border-color: #10b981;
+      box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.9), 0 4px 12px rgba(16, 185, 129, 0.2);
+    }
+
+    /* 国旗卡片 */
+    .flag-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #cbd5e1;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .flag-card:hover:not(.flag-used) {
+      transform: translateY(-3px) scale(1.03);
+      border-color: #38bdf8;
+      box-shadow: 0 8px 18px rgba(14, 165, 233, 0.2);
+    }
+    .flag-card.selected {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      transform: translateY(-4px) scale(1.05);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 10px 20px rgba(245, 158, 11, 0.25);
+    }
+    .flag-card.flag-used {
+      opacity: 0.26;
+      pointer-events: none;
+      filter: grayscale(0.5);
+      transform: scale(0.96);
+    }
+
+    /* 自定义滚动条（极少需要，作为安全兜底） */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.5);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="relative select-none">
+
+  <!-- 全局背景天空装饰层 -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <!-- 太阳 -->
+    <div class="absolute top-6 right-12 w-24 h-24 rounded-full bg-gradient-to-br from-yellow-200 via-amber-300 to-orange-400 opacity-85 blur-[1px] shadow-[0_0_50px_rgba(251,191,36,0.65)]"></div>
+    <!-- 漂浮云朵 -->
+    <svg class="cloud-drift-1 absolute top-10 w-44 h-20 text-white/80" viewBox="0 0 200 90" fill="currentColor">
+      <path d="M45 75h110a25 25 0 0 0 4-49.7A35 35 0 0 0 92 15a30 30 0 0 0-47 23A22 22 0 0 0 45 75z"/>
+    </svg>
+    <svg class="cloud-drift-2 absolute top-24 w-36 h-16 text-white/70" viewBox="0 0 200 90" fill="currentColor">
+      <path d="M45 75h110a25 25 0 0 0 4-49.7A35 35 0 0 0 92 15a30 30 0 0 0-47 23A22 22 0 0 0 45 75z"/>
+    </svg>
+    <svg class="cloud-drift-3 absolute top-6 w-52 h-24 text-white/60" viewBox="0 0 200 90" fill="currentColor">
+      <path d="M45 75h110a25 25 0 0 0 4-49.7A35 35 0 0 0 92 15a30 30 0 0 0-47 23A22 22 0 0 0 45 75z"/>
+    </svg>
+    <!-- 远山与草地 -->
+    <div class="absolute bottom-0 inset-x-0 h-28 bg-gradient-to-t from-emerald-600 via-green-500 to-lime-400 rounded-t-[100%] scale-x-125 opacity-90"></div>
+    <div class="absolute -bottom-6 inset-x-0 h-24 bg-gradient-to-t from-emerald-700 to-green-600 rounded-t-[80%] scale-x-110"></div>
+  </div>
+
+  <!-- 全局全屏烟花特效画布（通关时激活） -->
+  <canvas id="fireworksCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- 全局轻提示气泡（替代 alert） -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <!-- =========================================================
+       视图 1：开局入口封面页
+       ========================================================= -->
+  <section id="viewCover" class="relative z-10 w-full h-full flex flex-col items-center justify-center p-6">
+    <div class="max-w-2xl w-full bg-white/85 backdrop-blur-md rounded-3xl border-4 border-amber-300 shadow-2xl p-8 text-center flex flex-col items-center">
+      <!-- 顶部徽章 -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-sm font-bold mb-4">
+        <span>🌍 68 国矢量国旗图鉴</span>
+        <span>•</span>
+        <span>🌳 10 级成长苹果树</span>
+      </div>
+
+      <!-- 标题 -->
+      <h1 class="game-title-font text-5xl md:text-6xl text-emerald-800 drop-shadow-sm tracking-wide mb-3">
+        苹果树国旗配对
+      </h1>
+      <p class="text-slate-600 text-base md:text-lg max-w-lg mb-6 leading-relaxed">
+        培育你的专属神圣苹果树！将带有旗杆的各国国旗准确插入写有对应中文国名的玻璃罐中，解锁全部 <strong class="text-amber-600">10 个成长阶段</strong> 与 <strong class="text-red-500">290 道关卡</strong>！
+      </p>
+
+      <!-- 醒目金色苹果入口物件 -->
+      <button id="btnStartGame" class="group relative flex flex-col items-center justify-center focus:outline-none cursor-pointer my-2">
+        <div class="bob-anim relative w-44 h-44 rounded-full bg-gradient-to-b from-amber-100 to-orange-100 border-4 border-amber-400 shadow-[0_12px_35px_rgba(245,158,11,0.45)] flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
+          <!-- 苹果矢量图标 -->
+          <svg class="w-32 h-32 drop-shadow-lg" viewBox="0 0 120 120">
+            <!-- 树枝 -->
+            <path d="M58 28 Q62 12 72 8" stroke="#6b3e1e" stroke-width="6" stroke-linecap="round" fill="none"/>
+            <!-- 绿叶 -->
+            <path d="M62 20 Q82 8 92 22 Q76 32 62 20 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+            <!-- 苹果主体 -->
+            <path d="M60 32 C42 22, 18 35, 20 66 C22 92, 42 108, 56 105 C59 104, 61 104, 64 105 C78 108, 98 92, 100 66 C102 35, 78 22, 60 32 Z" fill="url(#coverAppleGrad)" stroke="#b91c1c" stroke-width="2.5"/>
+            <!-- 高光 -->
+            <ellipse cx="38" cy="52" rx="7" ry="14" transform="rotate(-20 38 52)" fill="rgba(255,255,255,0.55)"/>
+            <defs>
+              <radialGradient id="coverAppleGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#fca5a5"/>
+                <stop offset="45%" stop-color="#ef4444"/>
+                <stop offset="100%" stop-color="#991b1b"/>
+              </radialGradient>
+            </defs>
+          </svg>
+          <!-- 徽章文字 -->
+          <span class="absolute -bottom-3 px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white font-extrabold text-base tracking-wider shadow-lg border-2 border-white">
+            点击开启苹果树
+          </span>
+        </div>
+      </button>
+
+      <!-- 玩法简述 -->
+      <div class="mt-8 grid grid-cols-3 gap-3 w-full text-xs md:text-sm text-slate-600">
+        <div class="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-3">
+          <div class="font-bold text-emerald-800 mb-1">1. 树上摘果选关</div>
+          <div>每两级新增 10 关，打通末尾锁关升级苹果树</div>
+        </div>
+        <div class="bg-sky-50/90 border border-sky-200 rounded-2xl p-3">
+          <div class="font-bold text-sky-800 mb-1">2. 旗杆精准入罐</div>
+          <div>拖拽或点击国旗，将旗杆插入对应中文国名罐</div>
+        </div>
+        <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-3">
+          <div class="font-bold text-amber-800 mb-1">3. 满屏烟花庆典</div>
+          <div>每关 3×级别 对挑战，全配对触发绚丽烟花</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       视图 2：苹果树选关主界面（1 ~ 10 级）
+       ========================================================= -->
+  <section id="viewTree" class="hidden relative z-10 w-full h-full flex flex-col justify-between p-4 md:p-6">
+    <!-- 顶部导航与级别栏 -->
+    <header class="w-full max-w-7xl mx-auto bg-white/90 backdrop-blur-md rounded-2xl border-2 border-emerald-200 shadow-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- 左侧标题与当前树等级信息 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-amber-500 text-white flex items-center justify-center text-xl shadow">
+          🍎
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="treeLevelTitle" class="font-extrabold text-lg md:text-xl text-emerald-900">第 1 级 · 幼苗苹果树</h2>
+            <span id="treeLevelMeta" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+              本级 9 关 · 每关 3 对
+            </span>
+          </div>
+          <p id="treeProgressDesc" class="text-xs text-slate-500">当前进度：已解锁 1 / 9 关（打通第 9 关解锁第 2 级）</p>
+        </div>
+      </div>
+
+      <!-- 中间 1~10 级快速切换胶囊 -->
+      <div id="levelTabsContainer" class="flex items-center gap-1.5 flex-wrap justify-center">
+        <!-- JS 动态生成 1~10 级按钮 -->
+      </div>
+
+      <!-- 右侧音乐与重置按钮 -->
+      <div class="flex items-center gap-2">
+        <button id="btnMusicTree" class="btn-game px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs md:text-sm flex items-center gap-1.5 cursor-pointer">
+          <span class="music-icon">🔊</span>
+          <span class="music-label">音乐开</span>
+        </button>
+        <button id="btnResetProgress" class="btn-game px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 font-bold text-xs md:text-sm flex items-center gap-1 cursor-pointer" title="重置所有关卡进度">
+          <span>↺ 重置</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 中央成长苹果树主舞台 -->
+    <main class="relative flex-1 w-full max-w-7xl mx-auto my-2 flex items-center justify-center overflow-hidden">
+      <div id="treeStageWrapper" class="relative w-full h-full flex items-center justify-center">
+        <!-- 动态生成的矢量成长树 SVG + 交互式苹果节点覆盖层 -->
+        <div id="treeVisualContainer" class="relative w-full h-full flex items-center justify-center"></div>
+      </div>
+
+      <!-- 右下角图例提示 -->
+      <div class="absolute bottom-2 right-2 bg-white/85 backdrop-blur-sm border border-emerald-200 rounded-2xl px-3.5 py-2 text-xs text-slate-600 shadow-md flex items-center gap-4">
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-500 border border-white shadow-sm"></span>
+          <span>已通关</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-3.5 h-3.5 rounded-full bg-red-500 ring-2 ring-amber-400"></span>
+          <span>当前可玩</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block w-3.5 h-3.5 rounded-full bg-slate-400"></span>
+          <span>未解锁</span>
+        </div>
+        <div class="flex items-center gap-1.5 font-semibold text-amber-700">
+          <span>🔒 末关解锁下一级</span>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- =========================================================
+       视图 3：国旗与罐子配对关卡主界面
+       ========================================================= -->
+  <section id="viewGame" class="hidden relative z-10 w-full h-full flex flex-col justify-between p-3 md:p-5">
+    <!-- 顶部信息栏：最上面显示本关级别和关卡数 + 右上角 X 退出按钮 -->
+    <header class="w-full max-w-[1440px] mx-auto bg-white/92 backdrop-blur-md rounded-2xl border-2 border-sky-200 shadow-lg px-4 py-2 flex items-center justify-between">
+      <!-- 左侧提示与配对进度 -->
+      <div class="flex items-center gap-3">
+        <div class="px-3 py-1 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold text-xs md:text-sm">
+          已配对：<span id="matchedCounter" class="text-base font-extrabold text-emerald-600">0</span> / <span id="totalPairCounter">3</span>
+        </div>
+        <span class="hidden lg:inline-block text-xs text-slate-500">
+          💡 拖拽左侧国旗（或先点击国旗再点击右侧罐子），将旗杆插入对应中文国名罐中
+        </span>
+      </div>
+
+      <!-- 正上方核心标题：本关的级别和关卡数 -->
+      <div class="flex items-center gap-2.5">
+        <span id="stageHeaderTitle" class="game-title-font text-2xl md:text-3xl text-slate-800 tracking-wide">
+          第 1 级 · 第 1 关
+        </span>
+        <span id="stageBossBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-xs font-extrabold shadow">
+          🔒 晋级锁关
+        </span>
+      </div>
+
+      <!-- 右侧音乐开关 & 右上角醒目 X 退出按钮 -->
+      <div class="flex items-center gap-2.5">
+        <button id="btnMusicGame" class="btn-game px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs md:text-sm flex items-center gap-1 cursor-pointer">
+          <span class="music-icon">🔊</span>
+          <span class="music-label hidden sm:inline">音乐</span>
+        </button>
+        <button id="btnExitStage" class="btn-game w-10 h-10 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xl flex items-center justify-center cursor-pointer" title="退出本关返回苹果树主界面">
+          ✕
+        </button>
+      </div>
+    </header>
+
+    <!-- 中间左右分栏配对核心区 -->
+    <main class="flex-1 w-full max-w-[1440px] mx-auto my-2.5 grid grid-cols-2 gap-3 md:gap-5 overflow-hidden">
+      <!-- 左侧区域：国旗卡片区（高阶关卡支持 5×6 紧凑网格） -->
+      <div class="bg-white/78 backdrop-blur-md rounded-3xl border-2 border-amber-200/90 shadow-xl p-2.5 md:p-3.5 flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between mb-1.5 px-1">
+          <span class="text-xs md:text-sm font-extrabold text-amber-900 flex items-center gap-1.5">
+            <span>🚩 待插国旗</span>
+            <span class="text-xs font-normal text-slate-500">（拖动或点击选中）</span>
+          </span>
+          <span id="leftGridTag" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">3 枚国旗</span>
+        </div>
+        <div id="flagsGrid" class="flex-1 grid gap-1.5 md:gap-2 place-items-stretch overflow-y-auto pr-0.5">
+          <!-- 动态生成国旗与旗杆卡片 -->
+        </div>
+      </div>
+
+      <!-- 右侧区域：中文国名罐子区（高阶关卡支持 5×6 紧凑网格） -->
+      <div class="bg-white/78 backdrop-blur-md rounded-3xl border-2 border-sky-200/90 shadow-xl p-2.5 md:p-3.5 flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between mb-1.5 px-1">
+          <span class="text-xs md:text-sm font-extrabold text-sky-900 flex items-center gap-1.5">
+            <span>🫙 国家收藏罐</span>
+            <span class="text-xs font-normal text-slate-500">（旗杆插进罐内，旗帜在外）</span>
+          </span>
+          <span id="rightGridTag" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">3 个罐子</span>
+        </div>
+        <div id="jarsGrid" class="flex-1 grid gap-1.5 md:gap-2 place-items-stretch overflow-y-auto pr-0.5">
+          <!-- 动态生成玻璃罐子 -->
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部控制栏：上一关 / 下一关（未解锁状态） / 重玩本关 -->
+    <footer class="w-full max-w-[1440px] mx-auto bg-white/92 backdrop-blur-md rounded-2xl border-2 border-slate-200 shadow-lg px-4 py-2.5 flex items-center justify-center gap-4 md:gap-8">
+      <button id="btnPrevStage" class="btn-game px-5 md:px-7 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm md:text-base flex items-center gap-2 cursor-pointer">
+        <span>⬅️</span>
+        <span>上一关</span>
+      </button>
+
+      <button id="btnReplayStage" class="btn-game px-5 md:px-7 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-sm md:text-base flex items-center gap-2 cursor-pointer">
+        <span>🔄</span>
+        <span>重玩本关</span>
+      </button>
+
+      <button id="btnNextStage" class="btn-game px-5 md:px-7 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm md:text-base flex items-center gap-2 cursor-pointer">
+        <span id="nextStageIcon">🔒</span>
+        <span id="nextStageText">下一关（未解锁）</span>
+      </button>
+    </footer>
+  </section>
+
+  <!-- 确认重置进度自定义弹窗（替代 confirm） -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-rose-200 max-w-md w-full p-6 text-center shadow-2xl">
+      <div class="text-4xl mb-2">🌱</div>
+      <h3 class="text-xl font-extrabold text-slate-800 mb-2">确定要重置苹果树进度吗？</h3>
+      <p class="text-sm text-slate-600 mb-6">重置后，苹果树将恢复到第 1 级第 1 关的初始状态，所有已解锁关卡将被清空。</p>
+      <div class="flex items-center justify-center gap-4">
+        <button id="btnCancelReset" class="btn-game px-5 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold cursor-pointer">取消</button>
+        <button id="btnConfirmReset" class="btn-game px-5 py-2 rounded-xl bg-rose-500 text-white font-bold cursor-pointer">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 一、 Web Audio API 纯代码合成音乐与音效引擎（无需任何外部音频文件）
+     * ============================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.isMuted = false;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        // 轻快田园风 C 大调五声音阶旋律（频率 Hz）
+        this.melody = [
+          523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
+          523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 523.25, 0,
+          659.25, 783.99, 880.00, 1046.50, 880.00, 783.99, 659.25, 783.99,
+          587.33, 659.25, 523.25, 392.00, 523.25, 0, 523.25, 0
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        if (!this.bgmTimer) {
+          this.startBgm();
+        }
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        this.updateMuteUI();
+        if (!this.isMuted) {
+          this.init();
+          this.playClick();
+        }
+      }
+
+      updateMuteUI() {
+        document.querySelectorAll('.music-icon').forEach(el => {
+          el.textContent = this.isMuted ? '🔇' : '🔊';
+        });
+        document.querySelectorAll('.music-label').forEach(el => {
+          el.textContent = this.isMuted ? '音乐关' : '音乐开';
+        });
+      }
+
+      startBgm() {
+        this.bgmTimer = setInterval(() => {
+          if (this.isMuted || !this.ctx || this.ctx.state !== 'running') return;
+          const freq = this.melody[this.bgmStep % this.melody.length];
+          this.bgmStep++;
+          if (freq > 0) {
+            this.playSoftNote(freq, 0.24, 0.035);
+          }
+        }, 340);
+      }
+
+      playSoftNote(freq, duration, volume = 0.04) {
+        if (this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      playClick() {
+        if (this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      playPickup() {
+        if (this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.1);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      // 插旗成功清脆双音
+      playInsertSuccess() {
+        if (this.isMuted || !this.ctx) return;
+        const notes = [587.33, 880.00];
+        notes.forEach((f, idx) => {
+          const now = this.ctx.currentTime + idx * 0.07;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        });
+      }
+
+      // 配对错误低沉提示
+      playError() {
+        if (this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.linearRampToValueAtTime(145, now + 0.22);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      // 烟花绽放音效
+      playFirework() {
+        if (this.isMuted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // 升空哨音 + 礼花琶音
+        const chord = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+        chord.forEach((f, i) => {
+          const t = now + i * 0.06;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.48);
+        });
+      }
+
+      // 苹果树升级音效
+      playLevelUp() {
+        if (this.isMuted || !this.ctx) return;
+        const fanfare = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        fanfare.forEach((f, i) => {
+          const t = this.ctx.currentTime + i * 0.1;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.16, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /**
+     * ============================================================================
+     * 二、 全屏绚丽烟花粒子动画系统（Canvas）
+     * ============================================================================
+     */
+    class FireworksSystem {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.particles = [];
+        this.active = false;
+        this.spawnTimer = null;
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+      }
+
+      resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      }
+
+      launchBurst(x, y) {
+        const palettes = [
+          ['#ff4d4f', '#ffec3d', '#ffa940'],
+          ['#36cfc9', '#40a9ff', '#bae7ff'],
+          ['#f759ab', '#ff85c0', '#fff0f6'],
+          ['#73d13d', '#bae637', '#fffb8f'],
+          ['#9254de', '#efdbff', '#ffd666']
+        ];
+        const colors = palettes[Math.floor(Math.random() * palettes.length)];
+        const count = 68;
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+          const speed = 2.2 + Math.random() * 5.2;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: 0.012 + Math.random() * 0.012,
+            color: colors[i % colors.length],
+            size: 2.5 + Math.random() * 2.5
+          });
+        }
+      }
+
+      startShow(durationMs = 4500) {
+        this.active = true;
+        if (this.spawnTimer) clearInterval(this.spawnTimer);
+        // 立即发射 3 朵烟花
+        this.launchBurst(this.canvas.width * 0.3, this.canvas.height * 0.32);
+        this.launchBurst(this.canvas.width * 0.7, this.canvas.height * 0.28);
+        this.launchBurst(this.canvas.width * 0.5, this.canvas.height * 0.22);
+
+        let elapsed = 0;
+        this.spawnTimer = setInterval(() => {
+          elapsed += 450;
+          if (elapsed >= durationMs) {
+            clearInterval(this.spawnTimer);
+            this.spawnTimer = null;
+            return;
+          }
+          const rx = this.canvas.width * (0.18 + Math.random() * 0.64);
+          const ry = this.canvas.height * (0.15 + Math.random() * 0.38);
+          this.launchBurst(rx, ry);
+          sound.playFirework();
+        }, 450);
+
+        if (!this.loopRunning) {
+          this.loopRunning = true;
+          this.animate();
+        }
+      }
+
+      stopShow() {
+        if (this.spawnTimer) {
+          clearInterval(this.spawnTimer);
+          this.spawnTimer = null;
+        }
+        this.particles = [];
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      }
+
+      animate() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.06; // 重力微落
+          p.vx *= 0.985;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            this.particles.splice(i, 1);
+            continue;
+          }
+
+          this.ctx.save();
+          this.ctx.globalAlpha = p.alpha;
+          this.ctx.fillStyle = p.color;
+          this.ctx.beginPath();
+          this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          this.ctx.fill();
+          this.ctx.restore();
+        }
+
+        if (this.particles.length > 0 || this.spawnTimer) {
+          requestAnimationFrame(() => this.animate());
+        } else {
+          this.loopRunning = false;
+        }
+      }
+    }
+
+    const fireworks = new FireworksSystem(document.getElementById('fireworksCanvas'));
+
+    /**
+     * ============================================================================
+     * 三、 内置 68 个常见国家/地区标准高辨识度矢量 SVG 国旗库
+     * ============================================================================
+     */
+    // 辅助函数：生成多角星 SVG 路径
+    function starPoints(cx, cy, spikes, outerR, innerR, rotDeg = -90) {
+      let pts = [];
+      let rot = (rotDeg * Math.PI) / 180;
+      const step = Math.PI / spikes;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const x = cx + Math.cos(rot) * r;
+        const y = cy + Math.sin(rot) * r;
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+        rot += step;
+      }
+      return pts.join(' ');
+    }
+
+    // 68 个国家定义（每个国旗均为 60x40 比例的高清原生 SVG 片段）
+    const COUNTRIES = [
+      {
+        code: 'CN', name: '中国',
+        svg: `<rect width="60" height="40" fill="#de2910"/>
+              <polygon points="${starPoints(10,10,5,5.5,2.1)}" fill="#ffde00"/>
+              <polygon points="${starPoints(20,4,5,1.8,0.7,20)}" fill="#ffde00"/>
+              <polygon points="${starPoints(24,8,5,1.8,0.7,40)}" fill="#ffde00"/>
+              <polygon points="${starPoints(24,14,5,1.8,0.7,0)}" fill="#ffde00"/>
+              <polygon points="${starPoints(20,18,5,1.8,0.7,25)}" fill="#ffde00"/>`
+      },
+      {
+        code: 'JP', name: '日本',
+        svg: `<rect width="60" height="40" fill="#ffffff"/>
+              <circle cx="30" cy="20" r="11" fill="#bc002d"/>`
+      },
+      {
+        code: 'KR', name: '韩国',
+        svg: `<rect width="60" height="40" fill="#ffffff"/>
+              <circle cx="30" cy="20" r="10" fill="#cd2e3a"/>
+              <path d="M20,20 A5,5 0 0,1 30,20 A5,5 0 0,0 40,20 A10,10 0 0,1 20,20 Z" fill="#0047a0"/>
+              <g stroke="#000" stroke-width="2">
+                <line x1="11" y1="8" x2="17" y2="12"/><line x1="13" y1="6" x2="19" y2="10"/>
+                <line x1="43" y1="12" x2="49" y2="8"/><line x1="41" y1="10" x2="47" y2="6"/>
+                <line x1="11" y1="32" x2="17" y2="28"/><line x1="13" y1="34" x2="19" y2="30"/>
+                <line x1="43" y1="28" x2="49" y2="32"/><line x1="41" y1="30" x2="47" y2="34"/>
+              </g>`
+      },
+      {
+        code: 'DE', name: '德国',
+        svg: `<rect width="60" height="13.4" y="0" fill="#000000"/>
+              <rect width="60" height="13.4" y="13.3" fill="#dd0000"/>
+              <rect width="60" height="13.4" y="26.6" fill="#ffce00"/>`
+      },
+      {
+        code: 'FR', name: '法国',
+        svg: `<rect width="20" height="40" x="0" fill="#002395"/>
+              <rect width="20" height="40" x="20" fill="#ffffff"/>
+              <rect width="20" height="40" x="40" fill="#ed2939"/>`
+      },
+      {
+        code: 'GB', name: '英国',
+        svg: `<rect width="60" height="40" fill="#012169"/>
+              <path d="M0,0 L60,40 M60,0 L0,40" stroke="#ffffff" stroke-width="7"/>
+              <path d="M0,0 L60,40 M60,0 L0,40" stroke="#c8102e" stroke-width="3.5"/>
+              <path d="M30,0 V40 M0,20 H60" stroke="#ffffff" stroke-width="11"/>
+              <path d="M30,0 V40 M0,20 H60" stroke="#c8102e" stroke-width="6.5"/>`
+      },
+      {
+        code: 'IT', name: '意大利',
+        svg: `<rect width="20" height="40" x="0" fill="#009246"/>
+              <rect width="20" height="40" x="20" fill="#ffffff"/>
+              <rect width="20" height="40" x="40" fill="#ce2b37"/>`
+      },
+      {
+        code: 'ES', name: '西班牙',
+        svg: `<rect width="60" height="10" y="0" fill="#aa151b"/>
+              <rect width="60" height="20" y="10" fill="#f1bf00"/>
+              <rect width="60" height="10" y="30" fill="#aa151b"/>
+              <rect x="14" y="15" width="6" height="9" rx="1" fill="#aa151b" stroke="#78350f" stroke-width="1"/>`
+      },
+      {
+        code: 'RU', name: '俄罗斯',
+        svg: `<rect width="60" height="13.4" y="0" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="13.3" fill="#0039a6"/>
+              <rect width="60" height="13.4" y="26.6" fill="#d52b1e"/>`
+      },
+      {
+        code: 'US', name: '美国',
+        svg: `<rect width="60" height="40" fill="#b22234"/>
+              <g fill="#ffffff">
+                <rect y="3.1" width="60" height="3.1"/><rect y="9.2" width="60" height="3.1"/>
+                <rect y="15.4" width="60" height="3.1"/><rect y="21.5" width="60" height="3.1"/>
+                <rect y="27.7" width="60" height="3.1"/><rect y="33.8" width="60" height="3.1"/>
+              </g>
+              <rect width="26" height="21.5" fill="#3c3b6e"/>
+              <g fill="#ffffff">
+                <circle cx="5" cy="4" r="1"/><circle cx="11" cy="4" r="1"/><circle cx="17" cy="4" r="1"/><circle cx="22" cy="4" r="1"/>
+                <circle cx="8" cy="8" r="1"/><circle cx="14" cy="8" r="1"/><circle cx="20" cy="8" r="1"/>
+                <circle cx="5" cy="12" r="1"/><circle cx="11" cy="12" r="1"/><circle cx="17" cy="12" r="1"/><circle cx="22" cy="12" r="1"/>
+                <circle cx="8" cy="16" r="1"/><circle cx="14" cy="16" r="1"/><circle cx="20" cy="16" r="1"/>
+              </g>`
+      },
+      {
+        code: 'CA', name: '加拿大',
+        svg: `<rect width="15" height="40" x="0" fill="#ff0000"/>
+              <rect width="30" height="40" x="15" fill="#ffffff"/>
+              <rect width="15" height="40" x="45" fill="#ff0000"/>
+              <path d="M30 8 L33 16 L40 15 L35 21 L38 26 L31 25 L31 32 L29 32 L29 25 L22 26 L25 21 L20 15 L27 16 Z" fill="#ff0000"/>`
+      },
+      {
+        code: 'BR', name: '巴西',
+        svg: `<rect width="60" height="40" fill="#009c3b"/>
+              <polygon points="30,5 54,20 30,35 6,20" fill="#ffdf00"/>
+              <circle cx="30" cy="20" r="8.5" fill="#002776"/>
+              <path d="M22,18 Q30,15 38,22" stroke="#ffffff" stroke-width="1.8" fill="none"/>`
+      },
+      {
+        code: 'AR', name: '阿根廷',
+        svg: `<rect width="60" height="13.4" y="0" fill="#74acdf"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#74acdf"/>
+              <circle cx="30" cy="20" r="4.5" fill="#f6b40e" stroke="#85340a" stroke-width="0.8"/>`
+      },
+      {
+        code: 'AU', name: '澳大利亚',
+        svg: `<rect width="60" height="40" fill="#00008b"/>
+              <path d="M0,0 L28,20 M28,0 L0,20" stroke="#fff" stroke-width="3.5"/>
+              <path d="M14,0 V20 M0,10 H28" stroke="#fff" stroke-width="5.5"/>
+              <path d="M14,0 V20 M0,10 H28" stroke="#ff0000" stroke-width="3"/>
+              <polygon points="${starPoints(14,30,7,4.5,2)}" fill="#fff"/>
+              <polygon points="${starPoints(45,10,5,2.2,0.9)}" fill="#fff"/>
+              <polygon points="${starPoints(40,20,5,2.2,0.9)}" fill="#fff"/>
+              <polygon points="${starPoints(50,18,5,2.2,0.9)}" fill="#fff"/>
+              <polygon points="${starPoints(45,31,5,2.5,1)}" fill="#fff"/>`
+      },
+      {
+        code: 'NZ', name: '新西兰',
+        svg: `<rect width="60" height="40" fill="#00247d"/>
+              <path d="M0,0 L28,20 M28,0 L0,20" stroke="#fff" stroke-width="3.5"/>
+              <path d="M14,0 V20 M0,10 H28" stroke="#fff" stroke-width="5.5"/>
+              <path d="M14,0 V20 M0,10 H28" stroke="#cc142b" stroke-width="3"/>
+              <polygon points="${starPoints(45,8,5,2.5,1)}" fill="#cc142b" stroke="#fff" stroke-width="0.7"/>
+              <polygon points="${starPoints(39,18,5,2.5,1)}" fill="#cc142b" stroke="#fff" stroke-width="0.7"/>
+              <polygon points="${starPoints(51,17,5,2.5,1)}" fill="#cc142b" stroke="#fff" stroke-width="0.7"/>
+              <polygon points="${starPoints(45,31,5,2.8,1.1)}" fill="#cc142b" stroke="#fff" stroke-width="0.7"/>`
+      },
+      {
+        code: 'IN', name: '印度',
+        svg: `<rect width="60" height="13.4" y="0" fill="#ff9933"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#138808"/>
+              <circle cx="30" cy="20" r="5" fill="none" stroke="#000080" stroke-width="1.3"/>
+              <circle cx="30" cy="20" r="1.2" fill="#000080"/>`
+      },
+      {
+        code: 'TH', name: '泰国',
+        svg: `<rect width="60" height="6.6" y="0" fill="#a51931"/>
+              <rect width="60" height="6.6" y="6.6" fill="#f4f5f8"/>
+              <rect width="60" height="13.6" y="13.2" fill="#2d2a4a"/>
+              <rect width="60" height="6.6" y="26.8" fill="#f4f5f8"/>
+              <rect width="60" height="6.6" y="33.4" fill="#a51931"/>`
+      },
+      {
+        code: 'SG', name: '新加坡',
+        svg: `<rect width="60" height="20" y="0" fill="#ef3340"/>
+              <rect width="60" height="20" y="20" fill="#ffffff"/>
+              <circle cx="14" cy="10" r="6" fill="#ffffff"/>
+              <circle cx="16.5" cy="10" r="5.2" fill="#ef3340"/>
+              <polygon points="${starPoints(21,7,5,1.5,0.6)}" fill="#fff"/>
+              <polygon points="${starPoints(24,10,5,1.5,0.6)}" fill="#fff"/>
+              <polygon points="${starPoints(21,13,5,1.5,0.6)}" fill="#fff"/>
+              <polygon points="${starPoints(17,12,5,1.5,0.6)}" fill="#fff"/>
+              <polygon points="${starPoints(17,8,5,1.5,0.6)}" fill="#fff"/>`
+      },
+      {
+        code: 'MY', name: '马来西亚',
+        svg: `<rect width="60" height="40" fill="#cc0001"/>
+              <g fill="#ffffff">
+                <rect y="3" width="60" height="2.8"/><rect y="8.8" width="60" height="2.8"/>
+                <rect y="14.5" width="60" height="2.8"/><rect y="20.2" width="60" height="2.8"/>
+                <rect y="26" width="60" height="2.8"/><rect y="31.8" width="60" height="2.8"/>
+              </g>
+              <rect width="28" height="22" fill="#010066"/>
+              <circle cx="12" cy="11" r="6" fill="#ffcc00"/>
+              <circle cx="14" cy="11" r="5" fill="#010066"/>
+              <polygon points="${starPoints(20,11,14,4.5,2)}" fill="#ffcc00"/>`
+      },
+      {
+        code: 'ID', name: '印度尼西亚',
+        svg: `<rect width="60" height="20" y="0" fill="#ce1126"/>
+              <rect width="60" height="20" y="20" fill="#ffffff"/>`
+      },
+      {
+        code: 'VN', name: '越南',
+        svg: `<rect width="60" height="40" fill="#da251d"/>
+              <polygon points="${starPoints(30,20,5,10,4)}" fill="#ffff00"/>`
+      },
+      {
+        code: 'PH', name: '菲律宾',
+        svg: `<rect width="60" height="20" y="0" fill="#0038a8"/>
+              <rect width="60" height="20" y="20" fill="#ce1126"/>
+              <polygon points="0,0 26,20 0,40" fill="#ffffff"/>
+              <circle cx="9" cy="20" r="3.5" fill="#fcd116"/>`
+      },
+      {
+        code: 'TR', name: '土耳其',
+        svg: `<rect width="60" height="40" fill="#e30a17"/>
+              <circle cx="24" cy="20" r="9.5" fill="#ffffff"/>
+              <circle cx="26.5" cy="20" r="7.6" fill="#e30a17"/>
+              <polygon points="${starPoints(36,20,5,4.2,1.6,-18)}" fill="#ffffff"/>`
+      },
+      {
+        code: 'SA', name: '沙特阿拉伯',
+        svg: `<rect width="60" height="40" fill="#006c35"/>
+              <path d="M16 16 H44 M20 20 H40" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M18 27 H42 L45 25" stroke="#ffffff" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+      },
+      {
+        code: 'AE', name: '阿联酋',
+        svg: `<rect width="15" height="40" x="0" fill="#ff0000"/>
+              <rect width="45" height="13.4" x="15" y="0" fill="#00732f"/>
+              <rect width="45" height="13.4" x="15" y="13.3" fill="#ffffff"/>
+              <rect width="45" height="13.4" x="15" y="26.6" fill="#000000"/>`
+      },
+      {
+        code: 'EG', name: '埃及',
+        svg: `<rect width="60" height="13.4" y="0" fill="#ce1126"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#000000"/>
+              <polygon points="27,16 33,16 31,24 29,24" fill="#c09300"/>`
+      },
+      {
+        code: 'ZA', name: '南非',
+        svg: `<rect width="60" height="20" y="0" fill="#e03c31"/>
+              <rect width="60" height="20" y="20" fill="#001489"/>
+              <path d="M0,0 L28,20 L0,40 M28,20 H60" stroke="#ffffff" stroke-width="11"/>
+              <path d="M0,0 L28,20 L0,40 M28,20 H60" stroke="#007749" stroke-width="7"/>
+              <polygon points="0,5 19,20 0,35" fill="#000000" stroke="#ffb81c" stroke-width="2"/>`
+      },
+      {
+        code: 'NG', name: '尼日利亚',
+        svg: `<rect width="20" height="40" x="0" fill="#008751"/>
+              <rect width="20" height="40" x="20" fill="#ffffff"/>
+              <rect width="20" height="40" x="40" fill="#008751"/>`
+      },
+      {
+        code: 'KE', name: '肯尼亚',
+        svg: `<rect width="60" height="12" y="0" fill="#000000"/>
+              <rect width="60" height="12" y="14" fill="#bb0000"/>
+              <rect width="60" height="12" y="28" fill="#006600"/>
+              <rect width="60" height="2" y="12" fill="#ffffff"/>
+              <rect width="60" height="2" y="26" fill="#ffffff"/>
+              <ellipse cx="30" cy="20" rx="5" ry="11" fill="#bb0000" stroke="#ffffff" stroke-width="1.5"/>`
+      },
+      {
+        code: 'MA', name: '摩洛哥',
+        svg: `<rect width="60" height="40" fill="#c1272d"/>
+              <polygon points="${starPoints(30,20,5,9,3.5)}" fill="none" stroke="#006233" stroke-width="2"/>`
+      },
+      {
+        code: 'SE', name: '瑞典',
+        svg: `<rect width="60" height="40" fill="#006aa7"/>
+              <rect x="18" y="0" width="7" height="40" fill="#fecc02"/>
+              <rect x="0" y="16.5" width="60" height="7" fill="#fecc02"/>`
+      },
+      {
+        code: 'NO', name: '挪威',
+        svg: `<rect width="60" height="40" fill="#ba0c2f"/>
+              <rect x="17" y="0" width="9" height="40" fill="#ffffff"/>
+              <rect x="0" y="15.5" width="60" height="9" fill="#ffffff"/>
+              <rect x="19" y="0" width="5" height="40" fill="#00205b"/>
+              <rect x="0" y="17.5" width="60" height="5" fill="#00205b"/>`
+      },
+      {
+        code: 'FI', name: '芬兰',
+        svg: `<rect width="60" height="40" fill="#ffffff"/>
+              <rect x="17" y="0" width="9" height="40" fill="#003580"/>
+              <rect x="0" y="15.5" width="60" height="9" fill="#003580"/>`
+      },
+      {
+        code: 'DK', name: '丹麦',
+        svg: `<rect width="60" height="40" fill="#c8102e"/>
+              <rect x="18" y="0" width="6" height="40" fill="#ffffff"/>
+              <rect x="0" y="17" width="60" height="6" fill="#ffffff"/>`
+      },
+      {
+        code: 'CH', name: '瑞士',
+        svg: `<rect width="60" height="40" fill="#da291c"/>
+              <rect x="26" y="9" width="8" height="22" fill="#ffffff"/>
+              <rect x="19" y="16" width="22" height="8" fill="#ffffff"/>`
+      },
+      {
+        code: 'AT', name: '奥地利',
+        svg: `<rect width="60" height="13.4" y="0" fill="#ed2939"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#ed2939"/>`
+      },
+      {
+        code: 'NL', name: '荷兰',
+        svg: `<rect width="60" height="13.4" y="0" fill="#ae1c28"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#21468b"/>`
+      },
+      {
+        code: 'BE', name: '比利时',
+        svg: `<rect width="20" height="40" x="0" fill="#000000"/>
+              <rect width="20" height="40" x="20" fill="#fdda24"/>
+              <rect width="20" height="40" x="40" fill="#ef3340"/>`
+      },
+      {
+        code: 'PL', name: '波兰',
+        svg: `<rect width="60" height="20" y="0" fill="#ffffff"/>
+              <rect width="60" height="20" y="20" fill="#dc143c"/>`
+      },
+      {
+        code: 'CZ', name: '捷克',
+        svg: `<rect width="60" height="20" y="0" fill="#ffffff"/>
+              <rect width="60" height="20" y="20" fill="#d7141a"/>
+              <polygon points="0,0 30,20 0,40" fill="#11457e"/>`
+      },
+      {
+        code: 'GR', name: '希腊',
+        svg: `<rect width="60" height="40" fill="#0d5eaf"/>
+              <g fill="#ffffff">
+                <rect y="4.4" width="60" height="4.4"/><rect y="13.3" width="60" height="4.4"/>
+                <rect y="22.2" width="60" height="4.4"/><rect y="31.1" width="60" height="4.4"/>
+              </g>
+              <rect width="22" height="22" fill="#0d5eaf"/>
+              <rect x="9" y="0" width="4" height="22" fill="#ffffff"/>
+              <rect x="0" y="9" width="22" height="4" fill="#ffffff"/>`
+      },
+      {
+        code: 'PT', name: '葡萄牙',
+        svg: `<rect width="24" height="40" x="0" fill="#006600"/>
+              <rect width="36" height="40" x="24" fill="#ff0000"/>
+              <circle cx="24" cy="20" r="7" fill="#ffcc00" stroke="#ff0000" stroke-width="1.5"/>`
+      },
+      {
+        code: 'IE', name: '爱尔兰',
+        svg: `<rect width="20" height="40" x="0" fill="#169b62"/>
+              <rect width="20" height="40" x="20" fill="#ffffff"/>
+              <rect width="20" height="40" x="40" fill="#ff883e"/>`
+      },
+      {
+        code: 'UA', name: '乌克兰',
+        svg: `<rect width="60" height="20" y="0" fill="#0057b7"/>
+              <rect width="60" height="20" y="20" fill="#ffd700"/>`
+      },
+      {
+        code: 'HU', name: '匈牙利',
+        svg: `<rect width="60" height="13.4" y="0" fill="#ce2939"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#477050"/>`
+      },
+      {
+        code: 'RO', name: '罗马尼亚',
+        svg: `<rect width="20" height="40" x="0" fill="#002b7f"/>
+              <rect width="20" height="40" x="20" fill="#fcd116"/>
+              <rect width="20" height="40" x="40" fill="#ce1126"/>`
+      },
+      {
+        code: 'IS', name: '冰岛',
+        svg: `<rect width="60" height="40" fill="#02529c"/>
+              <rect x="17" y="0" width="9" height="40" fill="#ffffff"/>
+              <rect x="0" y="15.5" width="60" height="9" fill="#ffffff"/>
+              <rect x="19" y="0" width="5" height="40" fill="#dc1e35"/>
+              <rect x="0" y="17.5" width="60" height="5" fill="#dc1e35"/>`
+      },
+      {
+        code: 'MX', name: '墨西哥',
+        svg: `<rect width="20" height="40" x="0" fill="#006847"/>
+              <rect width="20" height="40" x="20" fill="#ffffff"/>
+              <rect width="20" height="40" x="40" fill="#ce1126"/>
+              <circle cx="30" cy="20" r="3.5" fill="#8b5a2b"/>`
+      },
+      {
+        code: 'CL', name: '智利',
+        svg: `<rect width="60" height="20" y="0" fill="#ffffff"/>
+              <rect width="60" height="20" y="20" fill="#d52b1e"/>
+              <rect width="20" height="20" x="0" y="0" fill="#0039a6"/>
+              <polygon points="${starPoints(10,10,5,5,2)}" fill="#ffffff"/>`
+      },
+      {
+        code: 'PE', name: '秘鲁',
+        svg: `<rect width="20" height="40" x="0" fill="#d91023"/>
+              <rect width="20" height="40" x="20" fill="#ffffff"/>
+              <rect width="20" height="40" x="40" fill="#d91023"/>`
+      },
+      {
+        code: 'CO', name: '哥伦比亚',
+        svg: `<rect width="60" height="20" y="0" fill="#fcd116"/>
+              <rect width="60" height="10" y="20" fill="#003893"/>
+              <rect width="60" height="10" y="30" fill="#ce1126"/>`
+      },
+      {
+        code: 'CU', name: '古巴',
+        svg: `<rect width="60" height="40" fill="#002a8f"/>
+              <rect y="8" width="60" height="8" fill="#ffffff"/>
+              <rect y="24" width="60" height="8" fill="#ffffff"/>
+              <polygon points="0,0 32,20 0,40" fill="#cf142b"/>
+              <polygon points="${starPoints(11,20,5,5.5,2.2)}" fill="#ffffff"/>`
+      },
+      {
+        code: 'JM', name: '牙买加',
+        svg: `<rect width="60" height="40" fill="#009b3a"/>
+              <polygon points="0,0 26,20 0,40" fill="#000000"/>
+              <polygon points="60,0 34,20 60,40" fill="#000000"/>
+              <path d="M0,0 L60,40 M60,0 L0,40" stroke="#fed100" stroke-width="6"/>`
+      },
+      {
+        code: 'PA', name: '巴拿马',
+        svg: `<rect width="30" height="20" x="0" y="0" fill="#ffffff"/>
+              <rect width="30" height="20" x="30" y="0" fill="#da121a"/>
+              <rect width="30" height="20" x="0" y="20" fill="#072357"/>
+              <rect width="30" height="20" x="30" y="20" fill="#ffffff"/>
+              <polygon points="${starPoints(15,10,5,4.5,1.8)}" fill="#072357"/>
+              <polygon points="${starPoints(45,30,5,4.5,1.8)}" fill="#da121a"/>`
+      },
+      {
+        code: 'PK', name: '巴基斯坦',
+        svg: `<rect width="15" height="40" x="0" fill="#ffffff"/>
+              <rect width="45" height="40" x="15" fill="#01411c"/>
+              <circle cx="37" cy="20" r="9.5" fill="#ffffff"/>
+              <circle cx="39.5" cy="18" r="8.2" fill="#01411c"/>
+              <polygon points="${starPoints(43,15,5,3.5,1.4)}" fill="#ffffff"/>`
+      },
+      {
+        code: 'BD', name: '孟加拉国',
+        svg: `<rect width="60" height="40" fill="#006a4e"/>
+              <circle cx="27" cy="20" r="11" fill="#f42a41"/>`
+      },
+      {
+        code: 'LK', name: '斯里兰卡',
+        svg: `<rect width="60" height="40" fill="#ffbe29"/>
+              <rect x="3" y="3" width="9" height="34" fill="#00534e"/>
+              <rect x="12" y="3" width="9" height="34" fill="#eb7400"/>
+              <rect x="24" y="3" width="33" height="34" fill="#8d153a"/>
+              <circle cx="40" cy="20" r="7" fill="#ffbe29"/>`
+      },
+      {
+        code: 'MN', name: '蒙古',
+        svg: `<rect width="20" height="40" x="0" fill="#da2032"/>
+              <rect width="20" height="40" x="20" fill="#0066b3"/>
+              <rect width="20" height="40" x="40" fill="#da2032"/>
+              <circle cx="10" cy="18" r="3.5" fill="#ffd900"/>
+              <rect x="7.5" y="23" width="5" height="7" fill="#ffd900"/>`
+      },
+      {
+        code: 'KZ', name: '哈萨克斯坦',
+        svg: `<rect width="60" height="40" fill="#00afca"/>
+              <circle cx="32" cy="19" r="7" fill="#fec50c"/>
+              <path d="M21 26 Q32 32 43 26" stroke="#fec50c" stroke-width="2.5" fill="none"/>
+              <rect x="3" y="4" width="3.5" height="32" fill="#fec50c" stroke-dasharray="3,2"/>`
+      },
+      {
+        code: 'IL', name: '以色列',
+        svg: `<rect width="60" height="40" fill="#ffffff"/>
+              <rect y="5" width="60" height="5" fill="#0038b8"/>
+              <rect y="30" width="60" height="5" fill="#0038b8"/>
+              <polygon points="30,13 36,24 24,24" fill="none" stroke="#0038b8" stroke-width="1.6"/>
+              <polygon points="30,27 36,16 24,16" fill="none" stroke="#0038b8" stroke-width="1.6"/>`
+      },
+      {
+        code: 'QA', name: '卡塔尔',
+        svg: `<rect width="60" height="40" fill="#8d1b3d"/>
+              <polygon points="0,0 18,0 22,2.2 18,4.4 22,6.6 18,8.8 22,11 18,13.2 22,15.4 18,17.6 22,20 18,22.2 22,24.4 18,26.6 22,28.8 18,31 22,33.2 18,35.4 22,37.6 18,40 0,40" fill="#ffffff"/>`
+      },
+      {
+        code: 'IR', name: '伊朗',
+        svg: `<rect width="60" height="13.4" y="0" fill="#239f40"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#da0000"/>
+              <circle cx="30" cy="20" r="3.5" fill="none" stroke="#da0000" stroke-width="1.6"/>`
+      },
+      {
+        code: 'IQ', name: '伊拉克',
+        svg: `<rect width="60" height="13.4" y="0" fill="#ce1126"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#000000"/>
+              <line x1="21" y1="20" x2="39" y2="20" stroke="#007a3d" stroke-width="3" stroke-dasharray="3,2"/>`
+      },
+      {
+        code: 'FJ', name: '斐济',
+        svg: `<rect width="60" height="40" fill="#68bfe5"/>
+              <path d="M0,0 L26,20 M26,0 L0,20" stroke="#fff" stroke-width="3.2"/>
+              <path d="M13,0 V20 M0,10 H26" stroke="#fff" stroke-width="5"/>
+              <path d="M13,0 V20 M0,10 H26" stroke="#ce1126" stroke-width="2.8"/>
+              <rect x="40" y="14" width="10" height="12" rx="3" fill="#ffffff" stroke="#ce1126" stroke-width="1.5"/>`
+      },
+      {
+        code: 'LU', name: '卢森堡',
+        svg: `<rect width="60" height="13.4" y="0" fill="#ea141d"/>
+              <rect width="60" height="13.4" y="13.3" fill="#ffffff"/>
+              <rect width="60" height="13.4" y="26.6" fill="#51adfb"/>`
+      },
+      {
+        code: 'LV', name: '拉脱维亚',
+        svg: `<rect width="60" height="16" y="0" fill="#9e3039"/>
+              <rect width="60" height="8" y="16" fill="#ffffff"/>
+              <rect width="60" height="16" y="24" fill="#9e3039"/>`
+      },
+      {
+        code: 'EE', name: '爱沙尼亚',
+        svg: `<rect width="60" height="13.4" y="0" fill="#0072ce"/>
+              <rect width="60" height="13.4" y="13.3" fill="#000000"/>
+              <rect width="60" height="13.4" y="26.6" fill="#ffffff"/>`
+      },
+      {
+        code: 'LT', name: '立陶宛',
+        svg: `<rect width="60" height="13.4" y="0" fill="#fdb913"/>
+              <rect width="60" height="13.4" y="13.3" fill="#006a44"/>
+              <rect width="60" height="13.4" y="26.6" fill="#c1272d"/>`
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 四、 游戏核心配置与状态管理（localStorage 持久化）
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'apple_tree_flag_match_v1';
+
+    // 10 个级别的详细规则配置
+    const LEVEL_CONFIGS = [
+      { level: 1, stages: 9,  title: '幼苗苹果树',   trunkW: 26, canopyScale: 0.64, flowers: 0,  lights: false, aura: false },
+      { level: 2, stages: 9,  title: '青翠小果树',   trunkW: 32, canopyScale: 0.70, flowers: 4,  lights: false, aura: false },
+      { level: 3, stages: 19, title: '茁壮苹果树',   trunkW: 38, canopyScale: 0.78, flowers: 8,  lights: false, aura: false },
+      { level: 4, stages: 19, title: '繁花苹果树',   trunkW: 44, canopyScale: 0.83, flowers: 14, lights: false, aura: false },
+      { level: 5, stages: 29, title: '丰硕冠冕树',   trunkW: 50, canopyScale: 0.89, flowers: 18, lights: true,  aura: false },
+      { level: 6, stages: 29, title: '翡翠华盖树',   trunkW: 56, canopyScale: 0.93, flowers: 22, lights: true,  aura: false },
+      { level: 7, stages: 39, title: '金果祥瑞树',   trunkW: 62, canopyScale: 0.97, flowers: 26, lights: true,  aura: true  },
+      { level: 8, stages: 39, title: '彩虹灵韵树',   trunkW: 68, canopyScale: 1.00, flowers: 30, lights: true,  aura: true  },
+      { level: 9, stages: 49, title: '星辉圣果树',   trunkW: 74, canopyScale: 1.03, flowers: 36, lights: true,  aura: true  },
+      { level: 10, stages: 49, title: '世界之巅神树', trunkW: 82, canopyScale: 1.06, flowers: 44, lights: true,  aura: true  }
+    ];
+
+    // 默认存档结构：记录已解锁的最高级别 maxLevel，以及每个级别内已解锁到的最高关卡 unlockedStage[level]
+    function getDefaultSave() {
+      const unlockedStage = {};
+      for (let l = 1; l <= 10; l++) {
+        unlockedStage[l] = l === 1 ? 1 : 0; // 0 表示该级尚未解锁
+      }
+      return {
+        maxLevel: 1,
+        unlockedStage,
+        completedStages: {} // key: "level-stage" => true
+      };
+    }
+
+    let saveData = loadProgress();
+    let currentViewLevel = saveData.maxLevel; // 当前苹果树视图展示的级别
+    let activeLevel = 1;                      // 当前正在游玩的级别
+    let activeStage = 1;                      // 当前正在游玩的关卡
+
+    // 单局配对状态
+    let stagePairs = [];          // 当前关抽取的国家数组
+    let matchedCodes = new Set(); // 已配对成功的国家 code
+    let selectedFlagCode = null;  // 点击选中模式的当前国旗 code
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.maxLevel && parsed.unlockedStage) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('读取存档失败，使用默认进度', e);
+      }
+      return getDefaultSave();
+    }
+
+    function persistProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {
+        console.warn('保存进度失败', e);
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colorMap = {
+        info: 'bg-slate-800/90 text-white border-slate-600',
+        success: 'bg-emerald-600/95 text-white border-emerald-300',
+        warn: 'bg-amber-500/95 text-white border-amber-200',
+        error: 'bg-rose-600/95 text-white border-rose-300'
+      };
+      el.className = `px-5 py-2.5 rounded-full border-2 shadow-xl font-bold text-sm tracking-wide transition-all duration-300 transform translate-y-0 opacity-100 ${colorMap[type] || colorMap.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-3');
+        setTimeout(() => el.remove(), 320);
+      }, 2400);
+    }
+
+    /**
+     * ============================================================================
+     * 五、 视图切换与苹果树（1~10 级渐进成长渲染）
+     * ============================================================================
+     */
+    const viewCover = document.getElementById('viewCover');
+    const viewTree = document.getElementById('viewTree');
+    const viewGame = document.getElementById('viewGame');
+
+    function switchView(name) {
+      fireworks.stopShow();
+      viewCover.classList.add('hidden');
+      viewTree.classList.add('hidden');
+      viewGame.classList.add('hidden');
+      if (name === 'cover') viewCover.classList.remove('hidden');
+      if (name === 'tree') {
+        viewTree.classList.remove('hidden');
+        renderTreeView(currentViewLevel);
+      }
+      if (name === 'game') viewGame.classList.remove('hidden');
+    }
+
+    // 计算苹果树树冠内均匀美观的 N 个苹果坐标（百分比坐标，严格落在树冠叶簇内）
+    function generateApplePositions(count, level) {
+      const positions = [];
+      // 树冠中心约在 (50%, 40%)，随级别略微扩大覆盖半径
+      const scale = 0.72 + (level - 1) * 0.031;
+      const rx = 31 * scale; // 水平半轴 %
+      const ry = 24 * scale; // 垂直半轴 %
+      const cx = 50;
+      const cy = 41;
+
+      if (count === 9) {
+        // 9 关黄金三层树冠排布
+        const preset9 = [
+          { x: 50, y: 23 },
+          { x: 37, y: 31 }, { x: 63, y: 31 },
+          { x: 28, y: 42 }, { x: 50, y: 40 }, { x: 72, y: 42 },
+          { x: 35, y: 52 }, { x: 50, y: 54 }, { x: 65, y: 52 }
+        ];
+        return preset9.map(p => ({
+          x: cx + (p.x - cx) * (scale / 0.75),
+          y: cy + (p.y - cy) * (scale / 0.75)
+        }));
+      }
+
+      // 19 / 29 / 39 / 49 关使用向日葵黄金角螺旋分布（保证不重叠且完美填充椭圆形树冠）
+      const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < count; i++) {
+        // 留出一点中心空隙并均匀向外扩散
+        const t = (i + 0.65) / count;
+        const r = Math.sqrt(t);
+        const theta = i * goldenAngle;
+        const x = cx + r * rx * Math.cos(theta) * 1.15;
+        const y = cy + r * ry * Math.sin(theta) * 0.96;
+        positions.push({ x, y });
+      }
+      // 按从上到下、从左到右排序，让数字 1 ~ N 阅读顺序非常自然
+      positions.sort((a, b) => {
+        const rowDiff = Math.round(a.y / 6) - Math.round(b.y / 6);
+        return rowDiff !== 0 ? rowDiff : a.x - b.x;
+      });
+      return positions;
+    }
+
+    // 渲染苹果树选关主界面
+    function renderTreeView(level) {
+      currentViewLevel = level;
+      const cfg = LEVEL_CONFIGS[level - 1];
+      const maxUnlockedInLevel = saveData.unlockedStage[level] || 0;
+      const pairCount = level * 3;
+
+      // 更新顶部标题与说明
+      document.getElementById('treeLevelTitle').textContent = `第 ${level} 级 · ${cfg.title}`;
+      document.getElementById('treeLevelMeta').textContent = `本级 ${cfg.stages} 关 · 每关 ${pairCount} 对`;
+
+      const completedCount = Object.keys(saveData.completedStages).filter(k => k.startsWith(`${level}-`)).length;
+      const nextUnlockDesc = level < 10
+        ? `打通第 ${cfg.stages} 关解锁第 ${level + 1} 级`
+        : '最高神树殿堂 · 征服全部 49 关！';
+      document.getElementById('treeProgressDesc').textContent =
+        `本级进度：已通关 ${completedCount} / ${cfg.stages} 关（${nextUnlockDesc}）`;
+
+      // 渲染 1~10 级切换按钮
+      const tabsEl = document.getElementById('levelTabsContainer');
+      tabsEl.innerHTML = '';
+      for (let l = 1; l <= 10; l++) {
+        const isUnlocked = l <= saveData.maxLevel;
+        const isCurrent = l === level;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+          isCurrent
+            ? 'bg-emerald-600 text-white border-emerald-700 scale-105 shadow'
+            : isUnlocked
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+              : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+        }`;
+        btn.innerHTML = isUnlocked ? `${l}级` : `🔒${l}级`;
+        btn.disabled = !isUnlocked;
+        btn.onclick = () => {
+          sound.playClick();
+          renderTreeView(l);
+        };
+        tabsEl.appendChild(btn);
+      }
+
+      // 构建成长苹果树矢量场景
+      const container = document.getElementById('treeVisualContainer');
+      const s = cfg.canopyScale;
+      const tw = cfg.trunkW;
+
+      // 生成装饰花朵与彩灯 SVG 片段
+      let decoSvg = '';
+      for (let f = 0; f < cfg.flowers; f++) {
+        const ang = (f * 137.5 * Math.PI) / 180;
+        const dist = 12 + (f % 7) * 26 * s;
+        const fx = 500 + Math.cos(ang) * dist * 1.35;
+        const fy = 265 + Math.sin(ang) * dist * 0.85;
+        decoSvg += `
+          <g transform="translate(${fx.toFixed(1)}, ${fy.toFixed(1)})">
+            <circle r="5.5" fill="#fff1f2" opacity="0.9"/>
+            <circle r="2.2" fill="#f59e0b"/>
+          </g>`;
+      }
+
+      if (cfg.lights) {
+        const lightColors = ['#fde047', '#38bdf8', '#f472b6', '#a3e635'];
+        for (let i = 0; i < 16; i++) {
+          const lx = 310 + i * 25;
+          const ly = 210 + Math.sin(i * 0.8) * 55 * s;
+          decoSvg += `<circle cx="${lx}" cy="${ly.toFixed(1)}" r="4.5" fill="${lightColors[i % 4]}" opacity="0.88"/>`;
+        }
+      }
+
+      const auraSvg = cfg.aura
+        ? `<ellipse cx="500" cy="265" rx="${395 * s}" ry="${225 * s}" fill="url(#treeAuraGrad)" opacity="0.55"/>`
+        : '';
+
+      // 苹果树主 SVG
+      const treeSvg = `
+        <svg viewBox="0 0 1000 620" class="w-full h-full max-h-[78vh] overflow-visible drop-shadow-xl">
+          <defs>
+            <radialGradient id="treeAuraGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="70%" stop-color="#fde047" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="trunkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#4a2810"/>
+              <stop offset="45%" stop-color="#7c4722"/>
+              <stop offset="100%" stop-color="#522d14"/>
+            </linearGradient>
+            <radialGradient id="canopyDark" cx="40%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#22c55e"/>
+              <stop offset="100%" stop-color="#15803d"/>
+            </radialGradient>
+            <radialGradient id="canopyMid" cx="45%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#4ade80"/>
+              <stop offset="100%" stop-color="#16a34a"/>
+            </radialGradient>
+            <radialGradient id="canopyLight" cx="50%" cy="25%" r="70%">
+              <stop offset="0%" stop-color="#86efac"/>
+              <stop offset="100%" stop-color="#22c55e"/>
+            </radialGradient>
+          </defs>
+
+          ${auraSvg}
+
+          <!-- 树荫底座 -->
+          <ellipse cx="500" cy="578" rx="${150 + level * 14}" ry="22" fill="rgba(6, 78, 59, 0.25)"/>
+
+          <!-- 粗壮树干与树根（随级别变粗壮） -->
+          <path d="M${500 - tw * 1.5} 580
+                   Q${500 - tw * 0.7} 520 ${500 - tw * 0.55} 360
+                   L${500 + tw * 0.55} 360
+                   Q${500 + tw * 0.7} 520 ${500 + tw * 1.5} 580 Z"
+                fill="url(#trunkGrad)" stroke="#3b1e0a" stroke-width="3"/>
+
+          <!-- 左右主枝干 -->
+          <path d="M500 410 Q${500 - 110 * s} 350 ${500 - 190 * s} 290" stroke="#5c3419" stroke-width="${tw * 0.42}" stroke-linecap="round" fill="none"/>
+          <path d="M500 395 Q${500 + 115 * s} 340 ${500 + 195 * s} 285" stroke="#5c3419" stroke-width="${tw * 0.42}" stroke-linecap="round" fill="none"/>
+          <path d="M500 380 L500 ${250}" stroke="#5c3419" stroke-width="${tw * 0.36}" stroke-linecap="round" fill="none"/>
+
+          <!-- 树皮纹理 -->
+          <path d="M${500 - tw * 0.15} 540 Q${500 - tw * 0.05} 470 ${500 - tw * 0.18} 410" stroke="#3b1e0a" stroke-width="3" fill="none" opacity="0.55"/>
+          <path d="M${500 + tw * 0.18} 550 Q${500 + tw * 0.1} 490 ${500 + tw * 0.2} 430" stroke="#3b1e0a" stroke-width="3" fill="none" opacity="0.55"/>
+
+          <!-- 多层次繁茂树冠（随级别缩放扩大） -->
+          <g transform="translate(500, 265) scale(${s}) translate(-500, -265)">
+            <!-- 底层深绿叶团 -->
+            <circle cx="290" cy="300" r="105" fill="url(#canopyDark)"/>
+            <circle cx="710" cy="300" r="105" fill="url(#canopyDark)"/>
+            <circle cx="370" cy="190" r="115" fill="url(#canopyDark)"/>
+            <circle cx="630" cy="190" r="115" fill="url(#canopyDark)"/>
+            <circle cx="500" cy="150" r="125" fill="url(#canopyDark)"/>
+
+            <!-- 中层翠绿叶团 -->
+            <circle cx="330" cy="275" r="98" fill="url(#canopyMid)"/>
+            <circle cx="670" cy="275" r="98" fill="url(#canopyMid)"/>
+            <circle cx="425" cy="185" r="105" fill="url(#canopyMid)"/>
+            <circle cx="575" cy="185" r="105" fill="url(#canopyMid)"/>
+            <circle cx="500" cy="260" r="135" fill="url(#canopyMid)"/>
+
+            <!-- 顶层嫩绿高光叶团 -->
+            <circle cx="430" cy="220" r="85" fill="url(#canopyLight)" opacity="0.88"/>
+            <circle cx="570" cy="220" r="85" fill="url(#canopyLight)" opacity="0.88"/>
+            <circle cx="500" cy="175" r="90" fill="url(#canopyLight)" opacity="0.9"/>
+          </g>
+
+          ${decoSvg}
+        </svg>
+      `;
+
+      // 生成苹果节点按钮覆盖层
+      const positions = generateApplePositions(cfg.stages, level);
+      // 苹果尺寸根据数量自适应（9关大苹果，49关紧凑小苹果）
+      const appleSizeClass = cfg.stages <= 9
+        ? 'w-14 h-14 text-base'
+        : cfg.stages <= 19
+          ? 'w-11 h-11 text-sm'
+          : cfg.stages <= 29
+            ? 'w-10 h-10 text-xs'
+            : 'w-8 h-8 text-[11px]';
+
+      let applesHtml = `<div class="absolute inset-0 max-w-[1000px] max-h-[78vh] mx-auto my-auto pointer-events-none">`;
+
+      positions.forEach((pos, idx) => {
+        const stageNum = idx + 1;
+        const isLastBossStage = stageNum === cfg.stages;
+        const isCompleted = !!saveData.completedStages[`${level}-${stageNum}`];
+        const isUnlocked = stageNum <= maxUnlockedInLevel;
+        const isCurrentPlayable = isUnlocked && !isCompleted && stageNum === maxUnlockedInLevel;
+
+        let stateStyle = '';
+        if (isCompleted) {
+          stateStyle = 'bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white border-emerald-200 shadow-md hover:scale-110';
+        } else if (isCurrentPlayable) {
+          stateStyle = 'apple-current bg-gradient-to-br from-rose-400 via-red-500 to-red-700 text-white border-amber-300 ring-2 ring-amber-300 hover:scale-115';
+        } else if (isUnlocked) {
+          stateStyle = 'bg-gradient-to-br from-red-400 to-red-600 text-white border-red-200 hover:scale-110';
+        } else {
+          stateStyle = 'bg-slate-600/85 text-slate-300 border-slate-400/70 opacity-85 cursor-not-allowed';
+        }
+
+        applesHtml += `
+          <button
+            data-stage="${stageNum}"
+            style="left: ${pos.x.toFixed(2)}%; top: ${pos.y.toFixed(2)}%; transform: translate(-50%, -50%);"
+            class="apple-node pointer-events-auto absolute ${appleSizeClass} rounded-full border-2 font-extrabold flex items-center justify-center transition-transform duration-150 shadow-lg cursor-pointer ${stateStyle}"
+            title="第 ${level} 级 · 第 ${stageNum} 关${isLastBossStage ? '（末关：通关解锁下一级）' : ''}"
+          >
+            <!-- 苹果顶部小绿叶装饰 -->
+            <span class="absolute -top-1.5 right-1.5 w-2.5 h-1.5 bg-lime-400 rounded-full rotate-[-25deg] border border-green-700/50"></span>
+            <span class="leading-none">${stageNum}</span>
+            ${isCompleted ? '<span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-900 text-[9px] flex items-center justify-center font-black border border-white">✓</span>' : ''}
+            ${isLastBossStage ? `<span class="absolute -top-2 -left-1.5 px-1 rounded-full ${isCompleted ? 'bg-emerald-500' : 'bg-amber-500'} text-white text-[10px] leading-tight shadow border border-white">${isCompleted ? '🔓' : '🔒'}</span>` : ''}
+          </button>
+        `;
+      });
+
+      applesHtml += `</div>`;
+      container.innerHTML = treeSvg + applesHtml;
+
+      // 绑定苹果点击事件
+      container.querySelectorAll('.apple-node').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const stg = parseInt(btn.dataset.stage, 10);
+          if (stg > maxUnlockedInLevel) {
+            sound.playError();
+            showToast(`请先通关第 ${maxUnlockedInLevel} 关解锁此苹果！`, 'warn');
+            return;
+          }
+          sound.playClick();
+          startStage(level, stg);
+        });
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 六、 核心配对关卡逻辑（左右布局、5×6 高阶网格、旗杆插进罐子交互）
+     * ============================================================================
+     */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 根据数量计算左右网格列数（高阶关卡 24~30 对严格使用 5 列 × 6 行）
+    function getGridColsClass(count) {
+      if (count <= 3) return 'grid-cols-1 max-w-md mx-auto w-full';
+      if (count <= 6) return 'grid-cols-2';
+      if (count <= 12) return 'grid-cols-3';
+      if (count <= 20) return 'grid-cols-4';
+      return 'grid-cols-5'; // 21, 24, 27, 30 对时为 5 列（最多 5×6 = 30）
+    }
+
+    function startStage(level, stage) {
+      activeLevel = level;
+      activeStage = stage;
+      const cfg = LEVEL_CONFIGS[level - 1];
+      const pairCount = level * 3; // 每关固定 3 × 级别数
+
+      matchedCodes.clear();
+      selectedFlagCode = null;
+      fireworks.stopShow();
+
+      // 随机抽取不重复国家
+      stagePairs = shuffleArray(COUNTRIES).slice(0, pairCount);
+      const shuffledFlags = shuffleArray(stagePairs);
+      const shuffledJars = shuffleArray(stagePairs);
+
+      // 更新顶部栏（显示本关级别和关卡数）
+      document.getElementById('stageHeaderTitle').textContent = `第 ${level} 级 · 第 ${stage} 关`;
+      const bossBadge = document.getElementById('stageBossBadge');
+      if (stage === cfg.stages) {
+        bossBadge.classList.remove('hidden');
+        bossBadge.textContent = level < 10 ? `🔒 末关解锁第 ${level + 1} 级` : '👑 终极荣耀关';
+      } else {
+        bossBadge.classList.add('hidden');
+      }
+
+      document.getElementById('matchedCounter').textContent = '0';
+      document.getElementById('totalPairCounter').textContent = String(pairCount);
+      document.getElementById('leftGridTag').textContent = `${pairCount} 枚国旗`;
+      document.getElementById('rightGridTag').textContent = `${pairCount} 个罐子`;
+
+      // 配置左右网格列数
+      const colsClass = getGridColsClass(pairCount);
+      const flagsGrid = document.getElementById('flagsGrid');
+      const jarsGrid = document.getElementById('jarsGrid');
+      flagsGrid.className = `flex-1 grid ${colsClass} gap-1.5 md:gap-2 place-items-stretch overflow-y-auto pr-0.5`;
+      jarsGrid.className = `flex-1 grid ${colsClass} gap-1.5 md:gap-2 place-items-stretch overflow-y-auto pr-0.5`;
+
+      // 根据关卡数量动态调整国旗与罐子紧凑尺寸（确保 5×6 = 30 对在一屏内舒适显示）
+      const isCompact = pairCount >= 18;
+      const isUltraCompact = pairCount >= 24;
+
+      // 渲染左侧带旗杆的国旗卡片（国旗方框占比紧凑小巧）
+      flagsGrid.innerHTML = '';
+      shuffledFlags.forEach(country => {
+        const card = document.createElement('div');
+        card.className = `flag-card rounded-2xl flex items-center justify-center cursor-grab active:cursor-grabbing relative ${
+          isUltraCompact ? 'p-1 min-h-[54px]' : isCompact ? 'p-1.5 min-h-[64px]' : 'p-2.5 min-h-[82px]'
+        }`;
+        card.draggable = true;
+        card.dataset.code = country.code;
+
+        const flagW = isUltraCompact ? 46 : isCompact ? 56 : 78;
+        const flagH = isUltraCompact ? 31 : isCompact ? 37 : 52;
+        const poleH = isUltraCompact ? 44 : isCompact ? 54 : 74;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-center pointer-events-none">
+            <!-- 金属旗杆（左侧竖杆 + 顶部金色球头） -->
+            <div class="flex flex-col items-center mr-0.5">
+              <div class="w-2 h-2 rounded-full bg-amber-400 border border-amber-700"></div>
+              <div style="height: ${poleH}px;" class="w-1 bg-gradient-to-r from-slate-400 via-slate-200 to-slate-500 rounded-b-full shadow-sm"></div>
+            </div>
+            <!-- 紧凑国旗方框 -->
+            <div style="width: ${flagW}px; height: ${flagH}px;" class="rounded-[4px] overflow-hidden border border-slate-400/80 shadow-sm bg-white flex-shrink-0">
+              <svg viewBox="0 0 60 40" class="w-full h-full block" preserveAspectRatio="none">
+                ${country.svg}
+              </svg>
+            </div>
+          </div>
+        `;
+
+        // 拖拽事件
+        card.addEventListener('dragstart', e => {
+          if (matchedCodes.has(country.code)) {
+            e.preventDefault();
+            return;
+          }
+          sound.playPickup();
+          e.dataTransfer.setData('text/plain', country.code);
+          e.dataTransfer.effectAllowed = 'move';
+          selectFlagCard(country.code);
+        });
+
+        // 点击选中交互
+        card.addEventListener('click', () => {
+          if (matchedCodes.has(country.code)) return;
+          sound.playPickup();
+          selectFlagCard(selectedFlagCode === country.code ? null : country.code);
+        });
+
+        flagsGrid.appendChild(card);
+      });
+
+      // 渲染右侧中文国家名罐子（预留顶部插旗槽，配对后旗杆插进罐内、旗帜露在罐口外面）
+      jarsGrid.innerHTML = '';
+      shuffledJars.forEach(country => {
+        const jar = document.createElement('div');
+        jar.className = `jar-glass rounded-2xl flex flex-col items-center justify-end relative transition-all cursor-pointer ${
+          isUltraCompact ? 'p-1 min-h-[54px]' : isCompact ? 'p-1.5 min-h-[64px]' : 'p-2.5 min-h-[82px]'
+        }`;
+        jar.dataset.code = country.code;
+
+        const nameSize = isUltraCompact
+          ? 'text-[11px] leading-tight'
+          : isCompact
+            ? 'text-xs leading-tight'
+            : 'text-sm md:text-base';
+
+        jar.innerHTML = `
+          <!-- 插旗展示槽：配对成功后显示“旗杆插进罐内、旗帜在外面” -->
+          <div class="inserted-flag-slot hidden absolute -top-2 left-1/2 -translate-x-1/2 pointer-events-none z-20 flex items-start">
+            <div class="flex flex-col items-center">
+              <div class="w-1.5 h-1.5 rounded-full bg-amber-400 border border-amber-700"></div>
+              <!-- 旗杆下半部分垂直插入罐口内部 -->
+              <div class="${isUltraCompact ? 'h-9' : 'h-12'} w-1 bg-gradient-to-r from-slate-300 via-white to-slate-400 rounded-b"></div>
+            </div>
+            <!-- 旗帜自然露在罐口外面飘扬 -->
+            <div class="${isUltraCompact ? 'w-8 h-5' : 'w-11 h-7'} rounded-[3px] overflow-hidden border border-slate-500 shadow-md bg-white -ml-[1px] mt-0.5">
+              <svg viewBox="0 0 60 40" class="w-full h-full block" preserveAspectRatio="none">
+                ${country.svg}
+              </svg>
+            </div>
+          </div>
+
+          <!-- 罐口瓶颈 -->
+          <div class="${isUltraCompact ? 'w-10 h-1.5' : 'w-14 h-2'} rounded-full bg-sky-200/90 border border-sky-400/70 mb-0.5 relative z-10"></div>
+
+          <!-- 罐身与中文国名标签 -->
+          <div class="w-full flex-1 max-h-[72%] rounded-xl bg-white/80 border border-sky-200/80 flex items-center justify-center px-1 text-center shadow-inner relative z-10">
+            <span class="font-extrabold text-slate-800 ${nameSize} tracking-tight break-keep">
+              ${country.name}
+            </span>
+          </div>
+        `;
+
+        // 拖拽悬停与放置
+        jar.addEventListener('dragover', e => {
+          e.preventDefault();
+          if (!matchedCodes.has(country.code)) {
+            jar.classList.add('drag-over');
+          }
+        });
+        jar.addEventListener('dragleave', () => {
+          jar.classList.remove('drag-over');
+        });
+        jar.addEventListener('drop', e => {
+          e.preventDefault();
+          jar.classList.remove('drag-over');
+          const droppedCode = e.dataTransfer.getData('text/plain') || selectedFlagCode;
+          if (droppedCode) {
+            attemptMatch(droppedCode, country.code, jar);
+          }
+        });
+
+        // 点击罐子配对（配合点击左侧国旗）
+        jar.addEventListener('click', () => {
+          if (matchedCodes.has(country.code)) return;
+          if (!selectedFlagCode) {
+            showToast('请先在左侧选择或拖动一面国旗！', 'info');
+            return;
+          }
+          attemptMatch(selectedFlagCode, country.code, jar);
+        });
+
+        jarsGrid.appendChild(jar);
+      });
+
+      updateBottomButtons();
+      switchView('game');
+    }
+
+    function selectFlagCard(code) {
+      selectedFlagCode = code;
+      document.querySelectorAll('#flagsGrid .flag-card').forEach(el => {
+        if (el.dataset.code === code) {
+          el.classList.add('selected');
+        } else {
+          el.classList.remove('selected');
+        }
+      });
+    }
+
+    // 核心配对判定
+    function attemptMatch(flagCode, jarCode, jarElement) {
+      if (matchedCodes.has(jarCode) || matchedCodes.has(flagCode)) return;
+
+      if (flagCode === jarCode) {
+        // 配对成功！
+        matchedCodes.add(flagCode);
+        selectedFlagCode = null;
+        sound.playInsertSuccess();
+
+        // 左侧国旗标记已使用
+        const flagCard = document.querySelector(`#flagsGrid .flag-card[data-code="${flagCode}"]`);
+        if (flagCard) {
+          flagCard.classList.remove('selected');
+          flagCard.classList.add('flag-used');
+        }
+
+        // 右侧罐子显示“旗杆插进罐内、旗帜露在罐口外”
+        jarElement.classList.add('matched');
+        const slot = jarElement.querySelector('.inserted-flag-slot');
+        if (slot) {
+          slot.classList.remove('hidden');
+          slot.classList.add('pole-inserted-anim');
+        }
+
+        document.getElementById('matchedCounter').textContent = String(matchedCodes.size);
+
+        // 检查是否全部完成本关
+        if (matchedCodes.size === stagePairs.length) {
+          handleStageComplete();
+        }
+      } else {
+        // 配对错误，摇晃弹回
+        sound.playError();
+        jarElement.classList.remove('shake-error');
+        void jarElement.offsetWidth; // 触发重绘以重播动画
+        jarElement.classList.add('shake-error');
+        const targetCountry = stagePairs.find(c => c.code === jarCode);
+        showToast(`不对哦，这是「${targetCountry ? targetCountry.name : ''}」的罐子，再试一次！`, 'error');
+        selectFlagCard(null);
+      }
+    }
+
+    // 本关全部配对完成：烟花庆祝 + 解锁下一关/下一级
+    function handleStageComplete() {
+      const cfg = LEVEL_CONFIGS[activeLevel - 1];
+      saveData.completedStages[`${activeLevel}-${activeStage}`] = true;
+
+      let levelUpHappened = false;
+
+      if (activeStage < cfg.stages) {
+        // 解锁本级下一关
+        if ((saveData.unlockedStage[activeLevel] || 1) < activeStage + 1) {
+          saveData.unlockedStage[activeLevel] = activeStage + 1;
+        }
+      } else {
+        // 本级最后一关（带有锁的关卡）打通！解锁下一级
+        if (activeLevel < 10 && saveData.maxLevel < activeLevel + 1) {
+          saveData.maxLevel = activeLevel + 1;
+          saveData.unlockedStage[activeLevel + 1] = 1;
+          currentViewLevel = activeLevel + 1;
+          levelUpHappened = true;
+        }
+      }
+
+      persistProgress();
+      updateBottomButtons();
+
+      // 屏幕表面燃放彩色烟花庆祝
+      sound.playFirework();
+      fireworks.startShow(4800);
+
+      if (levelUpHappened) {
+        setTimeout(() => sound.playLevelUp(), 400);
+        showToast(`🎉 恭喜打通末关锁！苹果树正式升级至第 ${activeLevel + 1} 级！`, 'success');
+      } else if (activeLevel === 10 && activeStage === cfg.stages) {
+        showToast('👑 传奇达成！你已通关全部 10 级神圣苹果树！', 'success');
+      } else {
+        showToast(`🎆 太棒了！第 ${activeLevel} 级 · 第 ${activeStage} 关完成！`, 'success');
+      }
+    }
+
+    // 更新底部控制栏按钮状态（上一关 / 下一关（未解锁） / 重玩本关）
+    function updateBottomButtons() {
+      const cfg = LEVEL_CONFIGS[activeLevel - 1];
+      const btnPrev = document.getElementById('btnPrevStage');
+      const btnNext = document.getElementById('btnNextStage');
+      const nextIcon = document.getElementById('nextStageIcon');
+      const nextText = document.getElementById('nextStageText');
+
+      // 上一关状态
+      if (activeStage > 1) {
+        btnPrev.disabled = false;
+      } else if (activeLevel > 1) {
+        btnPrev.disabled = false;
+      } else {
+        btnPrev.disabled = true;
+      }
+
+      // 下一关状态：只有当前关已通关（或已解锁）才可点击
+      const isCurrentCompleted = !!saveData.completedStages[`${activeLevel}-${activeStage}`];
+
+      if (activeStage < cfg.stages) {
+        const nextUnlocked = isCurrentCompleted || (saveData.unlockedStage[activeLevel] || 1) >= activeStage + 1;
+        if (nextUnlocked) {
+          btnNext.disabled = false;
+          nextIcon.textContent = '➡️';
+          nextText.textContent = '下一关';
+        } else {
+          btnNext.disabled = true;
+          nextIcon.textContent = '🔒';
+          nextText.textContent = '下一关（未解锁）';
+        }
+      } else {
+        // 当前是本级最后一关
+        if (activeLevel < 10) {
+          const nextLevelUnlocked = isCurrentCompleted || saveData.maxLevel >= activeLevel + 1;
+          if (nextLevelUnlocked) {
+            btnNext.disabled = false;
+            nextIcon.textContent = '🌳';
+            nextText.textContent = `进入第 ${activeLevel + 1} 级`;
+          } else {
+            btnNext.disabled = true;
+            nextIcon.textContent = '🔒';
+            nextText.textContent = `第 ${activeLevel + 1} 级（未解锁）`;
+          }
+        } else {
+          // 第 10 级最后一关
+          btnNext.disabled = true;
+          nextIcon.textContent = isCurrentCompleted ? '👑' : '🔒';
+          nextText.textContent = isCurrentCompleted ? '已全部通关' : '下一关（未解锁）';
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 七、 全局按钮事件绑定与初始化
+     * ============================================================================
+     */
+    // 开局入口按钮
+    document.getElementById('btnStartGame').addEventListener('click', () => {
+      sound.init();
+      sound.playClick();
+      currentViewLevel = saveData.maxLevel;
+      switchView('tree');
+    });
+
+    // 音乐开关按钮（苹果树界面 & 配对界面同步）
+    document.getElementById('btnMusicTree').addEventListener('click', () => sound.toggleMute());
+    document.getElementById('btnMusicGame').addEventListener('click', () => sound.toggleMute());
+
+    // 右上角 X 退出按钮：退出本关回到当前级别的苹果树界面
+    document.getElementById('btnExitStage').addEventListener('click', () => {
+      sound.playClick();
+      currentViewLevel = activeLevel;
+      switchView('tree');
+    });
+
+    // 底部按钮：上一关
+    document.getElementById('btnPrevStage').addEventListener('click', () => {
+      sound.playClick();
+      if (activeStage > 1) {
+        startStage(activeLevel, activeStage - 1);
+      } else if (activeLevel > 1) {
+        const prevCfg = LEVEL_CONFIGS[activeLevel - 2];
+        startStage(activeLevel - 1, prevCfg.stages);
+      }
+    });
+
+    // 底部按钮：重玩本关
+    document.getElementById('btnReplayStage').addEventListener('click', () => {
+      sound.playClick();
+      startStage(activeLevel, activeStage);
+    });
+
+    // 底部按钮：下一关
+    document.getElementById('btnNextStage').addEventListener('click', () => {
+      const cfg = LEVEL_CONFIGS[activeLevel - 1];
+      sound.playClick();
+      if (activeStage < cfg.stages) {
+        startStage(activeLevel, activeStage + 1);
+      } else if (activeLevel < 10 && saveData.maxLevel >= activeLevel + 1) {
+        startStage(activeLevel + 1, 1);
+      }
+    });
+
+    // 重置进度弹窗控制
+    const resetModal = document.getElementById('resetModal');
+    document.getElementById('btnResetProgress').addEventListener('click', () => {
+      sound.playClick();
+      resetModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCancelReset').addEventListener('click', () => {
+      sound.playClick();
+      resetModal.classList.add('hidden');
+    });
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      sound.playClick();
+      saveData = getDefaultSave();
+      persistProgress();
+      currentViewLevel = 1;
+      resetModal.classList.add('hidden');
+      renderTreeView(1);
+      showToast('已重置为第 1 级幼苗苹果树！', 'info');
+    });
+  </script>
+</body>
+</html>
